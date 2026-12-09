@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>^^cubetest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="icon" type="image/x-icon" href="images/cube2.ico">
+    <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================================
+           1. PALETTE & TOKENS
+           ========================================================================= */
+        :root, body[data-theme="dark"] {
+            --bg-color: #161716;
+            --sidebar-bg: #1c1d1c;
+            --surface-elevated: #232523;
+            --surface-hover: #2a2c2a;
+            --border-color: #2f322f;
+            --border-subtle: #252725;
+            --text-color: #eceee9;
+            --dim-color: #8b8f89;
+            --ready-color: #67c27c;
+            --holding-color: #dfb04a;
+            --variance-plus: #e06c68;
+            --variance-minus: #67c27c;
+            --modal-overlay-bg: rgba(10, 11, 10, 0.72);
+            --toggle-active-bg: rgba(236, 238, 233, 0.1);
+        }
+
+        body[data-theme="light"] {
+            --bg-color: #f2f2ee;
+            --sidebar-bg: #e7e7e2;
+            --surface-elevated: #fafaf7;
+            --surface-hover: #dcdcd6;
+            --border-color: #c7c7c0;
+            --border-subtle: #d6d6cf;
+            --text-color: #1b1c1b;
+            --dim-color: #636661;
+            --ready-color: #237a3b;
+            --holding-color: #9c6209;
+            --variance-plus: #b32d2d;
+            --variance-minus: #237a3b;
+            --modal-overlay-bg: rgba(20, 21, 20, 0.42);
+            --toggle-active-bg: rgba(27, 28, 27, 0.08);
+        }
+
+        :root {
+            --cube-white: #f4f5f2;
+            --cube-yellow: #f0c419;
+            --cube-green: #2ea858;
+            --cube-blue: #3879d9;
+            --cube-orange: #e87225;
+            --cube-red: #d93b3b;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: "Source Code Pro", monospace;
+            font-size: 14px;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body.sidebar-left { flex-direction: row; }
+        body.sidebar-left .sidebar { border-right: 1px solid var(--border-color); order: 1; }
+        body.sidebar-left .main-content { order: 2; }
+
+        body.sidebar-right { flex-direction: row; }
+        body.sidebar-right .sidebar { border-left: 1px solid var(--border-color); order: 2; }
+        body.sidebar-right .main-content { order: 1; }
+
+        /* =========================================================================
+           2. SIDEBAR
+           ========================================================================= */
+        .sidebar {
+            width: 276px;
+            height: 100%;
+            background-color: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            padding: 16px 14px;
+            gap: 12px;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .sidebar-left-col, .sidebar-right-col { display: contents; }
+
+        .brand-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 2px;
+        }
+
+        .brand-title {
+            font-size: 0.92rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            color: var(--text-color);
+        }
+
+        .mode-switcher {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .mode-btn {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--dim-color);
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 500;
+            padding: 5px 4px;
+            border-radius: 3px;
+            cursor: pointer;
+            text-transform: lowercase;
+        }
+
+        .mode-btn:hover {
+            color: var(--text-color);
+            border-color: var(--border-color);
+        }
+
+        .mode-btn.active {
+            background-color: var(--surface-elevated);
+            border-color: var(--border-color);
+            color: var(--text-color);
+        }
+
+        .menu-header {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+            width: 100%;
+            align-items: center;
+        }
+
+        .session-container {
+            flex-grow: 1;
+            min-width: 0;
+            display: flex;
+        }
+
+        .session-select, .trainer-select-btn {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0 8px;
+            border-radius: 3px;
+            font-size: 0.76rem;
+            font-family: inherit;
+            outline: none;
+            cursor: pointer;
+            height: 32px;
+            width: 100%;
+        }
+
+        .session-select {
+            -webkit-appearance: none;
+            appearance: none;
+            padding-right: 22px;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b8f89' stroke-width='2' stroke-linecap='square' stroke-linejoin='miter'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 7px center;
+            background-size: 12px;
+        }
+
+        .session-select:hover, .trainer-select-btn:hover { background-color: var(--surface-elevated); }
+
+        .trainer-select-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+            text-transform: lowercase;
+        }
+
+        .trainer-count-badge {
+            font-size: 0.7rem;
+            color: var(--dim-color);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .icon-btn {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            font-family: inherit;
+        }
+
+        .icon-btn:hover { background-color: var(--surface-elevated); }
+        .icon-btn svg {
+            width: 15px;
+            height: 15px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: square;
+            stroke-linejoin: miter;
+        }
+
+        body.sidebar-right .layout-btn svg { transform: scaleX(-1); }
+        .mobile-top-bar { display: none; }
+
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .stat-card {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-subtle);
+            border-radius: 3px;
+            padding: 6px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            text-transform: lowercase;
+            color: var(--dim-color);
+        }
+
+        .stat-val {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-color);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .history-panel {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-height: 0;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-subtle);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 10px;
+            border-bottom: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+        }
+
+        .history-title {
+            font-size: 0.72rem;
+            text-transform: lowercase;
+            color: var(--dim-color);
+            font-weight: 500;
+        }
+
+        .clear-btn {
+            background: none;
+            border: none;
+            color: var(--dim-color);
+            font-family: inherit;
+            font-size: 0.7rem;
+            text-transform: lowercase;
+            cursor: pointer;
+            padding: 1px 4px;
+        }
+
+        .clear-btn:hover { color: var(--text-color); }
+
+        .history-list {
+            flex-grow: 1;
+            min-height: 0;
+            overflow-y: auto;
+            list-style: none;
+            padding: 4px;
+            margin: 0;
+            font-size: 0.78rem;
+            touch-action: pan-y;
+        }
+
+        .history-list::-webkit-scrollbar { width: 4px; }
+        .history-list::-webkit-scrollbar-thumb { background: var(--border-color); }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 6px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .history-item:last-of-type:not(.blank-spacer) { border-bottom: none; }
+        .history-item:not(.blank-spacer):hover { background-color: var(--surface-elevated); }
+        .history-item.blank-spacer { min-height: 1.1rem; border-bottom: none; }
+
+        .history-data {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-grow: 1;
+            padding-right: 4px;
+            gap: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .history-left-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .history-index {
+            color: var(--dim-color);
+            font-size: 0.7rem;
+            min-width: 22px;
+        }
+
+        .history-case-tag {
+            color: var(--text-color);
+            background-color: var(--surface-elevated);
+            border: 1px solid var(--border-subtle);
+            font-size: 0.66rem;
+            padding: 1px 5px;
+            border-radius: 2px;
+            max-width: 78px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .history-time-val {
+            font-weight: 400;
+            color: var(--text-color);
+        }
+
+        .edit-time-btn {
+            background: none;
+            border: none;
+            color: var(--dim-color);
+            cursor: pointer;
+            padding: 2px 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            font-family: inherit;
+            font-size: 0.72rem;
+        }
+
+        .edit-time-btn:hover { color: var(--text-color); }
+
+        /* =========================================================================
+           3. MAIN STAGE
+           ========================================================================= */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: 24px 32px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .touch-zone {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            cursor: pointer;
+        }
+
+        .container {
+            text-align: center;
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .trainer-info-bar {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 3px 0;
+            font-size: 0.78rem;
+            pointer-events: auto;
+        }
+        .trainer-info-bar.visible { display: flex; }
+
+        .trainer-case-label {
+            color: var(--text-color);
+            font-weight: 500;
+        }
+
+        .trainer-pill-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--dim-color);
+            font-family: inherit;
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            text-transform: lowercase;
+        }
+
+        .trainer-pill-btn:hover {
+            color: var(--text-color);
+            background-color: var(--surface-elevated);
+        }
+
+        .trainer-alg-text {
+            font-family: "Source Code Pro", monospace;
+            font-size: 0.84rem;
+            color: var(--text-color);
+            padding: 2px 6px;
+        }
+
+        #scramble {
+            font-family: "Source Code Pro", monospace;
+            font-size: clamp(1.05rem, 2vw, 1.55rem);
+            font-weight: 400;
+            color: var(--text-color);
+            line-height: 1.45;
+            margin: 0;
+            max-width: 780px;
+            word-spacing: 6px;
+        }
+
+        .timer-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 0;
+        }
+
+        #timer {
+            font-family: "Source Code Pro", monospace;
+            font-size: clamp(4.2rem, 10.5vw, 7.6rem);
+            font-weight: 300;
+            letter-spacing: -2px;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #timer.holding { color: var(--holding-color); }
+        #timer.ready { color: var(--ready-color); }
+
+        #variance {
+            font-family: "Source Code Pro", monospace;
+            font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+            font-weight: 400;
+            margin-top: 0.45rem;
+            min-height: 1.3rem;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        #variance.plus { color: var(--variance-plus); }
+        #variance.minus { color: var(--variance-minus); }
+        #variance.hidden { opacity: 0; }
+
+        .metrics-display-line {
+            font-size: 0.82rem;
+            color: var(--dim-color);
+            text-transform: lowercase;
+            min-height: 1.3rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            justify-content: center;
+            align-items: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .metrics-display-line strong {
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        .visuals-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .cube-visualization {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 5px;
+            width: 240px;
+            height: 180px;
+            flex-shrink: 0;
+        }
+
+        .top-down-case-box {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .top-down-case-box.visible { display: flex; }
+
+        .top-down-label {
+            font-size: 0.68rem;
+            color: var(--dim-color);
+            text-transform: lowercase;
+        }
+
+        .top-down-grid {
+            display: grid;
+            grid-template-columns: 10px repeat(3, 30px) 10px;
+            grid-template-rows: 10px repeat(3, 30px) 10px;
+            gap: 2px;
+            background-color: #141514;
+            padding: 4px;
+        }
+
+        .td-cell { width: 100%; height: 100%; }
+        .td-empty { background: transparent; }
+
+        .shortcut-hint {
+            position: absolute;
+            bottom: 12px;
+            font-size: 0.7rem;
+            color: var(--dim-color);
+            pointer-events: none;
+        }
+
+        #scramble.hidden, #variance.hidden-run, .cube-visualization.hidden,
+        #scramble.scramble-hidden, .cube-visualization.cube-hidden, .metrics-display-line.metrics-hidden,
+        .top-down-case-box.top-hidden {
+            display: none !important;
+            opacity: 0 !important;
+        }
+
+        .face.is-2x2 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+        .face {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 2px;
+            background-color: #141514;
+            padding: 2px;
+        }
+
+        .face-u { grid-column: 2; grid-row: 1; }
+        .face-l { grid-column: 1; grid-row: 2; }
+        .face-f { grid-column: 2; grid-row: 2; }
+        .face-r { grid-column: 3; grid-row: 2; }
+        .face-b { grid-column: 4; grid-row: 2; }
+        .face-d { grid-column: 2; grid-row: 3; }
+
+        .sticker { width: 100%; height: 100%; }
+        .c-u { background-color: var(--cube-white); }
+        .c-d { background-color: var(--cube-yellow); }
+        .c-f { background-color: var(--cube-green); }
+        .c-b { background-color: var(--cube-blue); }
+        .c-l { background-color: var(--cube-orange); }
+        .c-r { background-color: var(--cube-red); }
+        .c-gray { background-color: #525652; }
+
+        /* =========================================================================
+           4. MODALS
+           ========================================================================= */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: var(--modal-overlay-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.14s ease;
+            padding: 16px;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+        .modal-card {
+            background-color: var(--sidebar-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            width: 370px;
+            max-width: 100%;
+            padding: 18px;
+            text-align: center;
+            position: relative;
+        }
+
+        .modal-card.settings-card {
+            width: 490px;
+            text-align: left;
+            max-height: 86vh;
+            overflow-y: auto;
+        }
+        .modal-card.cases-card {
+            width: 700px;
+            text-align: left;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-card::-webkit-scrollbar { width: 4px; }
+        .modal-card::-webkit-scrollbar-thumb { background: var(--border-color); }
+
+        .modal-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 14px;
+        }
+
+        .modal-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin: 0;
+            text-transform: lowercase;
+        }
+
+        .modal-x-close-btn {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            height: 26px;
+            padding: 0 8px;
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 0.72rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .modal-x-close-btn:hover { background-color: var(--surface-elevated); }
+
+        .case-toolbar {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .case-filter-bar {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .case-tool-btn, .group-filter-btn {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-color);
+            font-family: inherit;
+            font-size: 0.72rem;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            text-transform: lowercase;
+        }
+        .case-tool-btn:hover, .group-filter-btn:hover {
+            border-color: var(--border-color);
+            background-color: var(--surface-elevated);
+        }
+        .group-filter-btn.active {
+            background-color: var(--toggle-active-bg);
+            border-color: var(--text-color);
+        }
+
+        .case-grid-scroll {
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+            gap: 8px;
+            padding: 2px;
+            touch-action: pan-y;
+        }
+        .case-grid-scroll::-webkit-scrollbar { width: 4px; }
+        .case-grid-scroll::-webkit-scrollbar-thumb { background: var(--border-color); }
+
+        .case-card-item {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-subtle);
+            border-radius: 3px;
+            padding: 8px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            opacity: 0.45;
+        }
+        .case-card-item:hover { opacity: 0.85; border-color: var(--border-color); }
+        .case-card-item.selected {
+            opacity: 1;
+            border-color: var(--text-color);
+            background-color: var(--surface-elevated);
+        }
+        .case-card-name {
+            font-size: 0.74rem;
+            font-weight: 500;
+            color: var(--text-color);
+            text-align: center;
+        }
+        .case-card-group {
+            font-size: 0.65rem;
+            color: var(--dim-color);
+            text-transform: lowercase;
+        }
+
+        .mini-ll-grid {
+            display: grid;
+            grid-template-columns: 6px repeat(3, 12px) 6px;
+            grid-template-rows: 6px repeat(3, 12px) 6px;
+            gap: 1.5px;
+            background-color: #141514;
+            padding: 3px;
+        }
+        .mini-st { width: 100%; height: 100%; }
+        .mini-empty { background: transparent; }
+
+        .modal-scramble-display {
+            font-family: "Source Code Pro", monospace;
+            font-size: 0.74rem;
+            color: var(--dim-color);
+            line-height: 1.45;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-subtle);
+            border-radius: 3px;
+            padding: 8px 10px;
+            margin-bottom: 12px;
+            word-break: break-word;
+            white-space: pre-line;
+        }
+        .modal-time-display {
+            font-family: "Source Code Pro", monospace;
+            font-size: 2.1rem;
+            font-weight: 300;
+            margin-bottom: 14px;
+            color: var(--text-color);
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .modal-options { display: flex; flex-direction: column; gap: 6px; }
+        .option-btn {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-family: inherit;
+            padding: 8px 12px;
+            border-radius: 3px;
+            font-size: 0.78rem;
+            text-transform: lowercase;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .option-btn:hover { background-color: var(--surface-elevated); }
+        .option-btn.active-modifier {
+            background-color: var(--toggle-active-bg);
+            color: var(--holding-color);
+            border-color: var(--holding-color);
+        }
+        .option-btn.delete-btn {
+            color: var(--variance-plus);
+            border-color: var(--variance-plus);
+            margin-top: 2px;
+        }
+
+        .settings-section-block { margin-bottom: 18px; }
+        .settings-section-block:last-child { margin-bottom: 0; }
+        .settings-section-title {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-color);
+            text-transform: lowercase;
+            margin-bottom: 2px;
+        }
+        .settings-section-desc {
+            font-size: 0.7rem;
+            color: var(--dim-color);
+            text-transform: lowercase;
+            margin: 0 0 8px 0;
+            line-height: 1.35;
+        }
+        .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-subtle);
+            border-radius: 3px;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            gap: 10px;
+        }
+        .settings-row.block-input-row { flex-direction: column; align-items: stretch; gap: 6px; }
+        .settings-label-group { display: flex; flex-direction: column; gap: 2px; }
+        .settings-control-title { font-size: 0.78rem; color: var(--text-color); text-transform: lowercase; }
+        .settings-control-desc { font-size: 0.68rem; color: var(--dim-color); text-transform: lowercase; }
+
+        .session-count-row {
+            display: flex; align-items: center; gap: 8px;
+            background-color: var(--bg-color); border: 1px solid var(--border-subtle);
+            border-radius: 3px; padding: 6px 10px; margin-bottom: 6px;
+        }
+        .session-count-label { font-size: 0.78rem; flex-grow: 1; text-transform: lowercase; }
+        .session-count-value { font-size: 0.82rem; font-weight: 600; min-width: 20px; text-align: center; }
+        .session-step-btn {
+            background-color: var(--surface-elevated); border: 1px solid var(--border-color);
+            color: var(--text-color); width: 24px; height: 24px; border-radius: 3px;
+            font-family: inherit; font-size: 0.85rem; cursor: pointer;
+        }
+        .session-step-btn:hover { background-color: var(--surface-hover); }
+
+        .session-rename-list {
+            display: flex; flex-direction: column; gap: 5px; max-height: 135px;
+            overflow-y: auto; padding-right: 2px;
+        }
+        .session-rename-item { display: flex; align-items: center; gap: 6px; }
+        .session-rename-item span { font-size: 0.72rem; color: var(--dim-color); min-width: 22px; }
+        .session-name-input, .settings-text-input {
+            background-color: var(--bg-color); border: 1px solid var(--border-color);
+            color: var(--text-color); font-family: inherit; font-size: 0.76rem;
+            padding: 5px 8px; border-radius: 3px; flex-grow: 1; outline: none;
+        }
+
+        .toggle-switch {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--dim-color);
+            font-family: inherit;
+            font-size: 0.7rem;
+            text-transform: lowercase;
+            padding: 3px 9px;
+            border-radius: 3px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .toggle-switch .sw-on { display: none; }
+        .toggle-switch .sw-off { display: inline; }
+        .toggle-switch.is-active {
+            background-color: var(--toggle-active-bg);
+            border-color: var(--text-color);
+            color: var(--text-color);
+            font-weight: 500;
+        }
+        .toggle-switch.is-active .sw-on { display: inline; }
+        .toggle-switch.is-active .sw-off { display: none; }
+
+        @media (min-width: 769px) { .layout-btn { display: none !important; } }
+
+        /* =========================================================================
+           5. MOBILE LAYOUT (<= 768px)
+           ========================================================================= */
+        @media (max-width: 768px) {
+            body, body.sidebar-left, body.sidebar-right {
+                flex-direction: column !important;
+                height: 100dvh;
+                overflow: hidden;
+            }
+
+            .brand-header, .shortcut-hint { display: none; }
+
+            .mobile-top-bar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                width: 100%;
+                padding: 10px 12px 6px 12px;
+                background-color: transparent;
+                z-index: 15;
+                flex-shrink: 0;
+            }
+
+            .mobile-brand {
+                font-size: 0.88rem;
+                font-weight: 600;
+                color: var(--text-color);
+            }
+
+            .mobile-actions { display: flex; gap: 5px; }
+
+            .main-content {
+                height: 0;
+                flex-grow: 1;
+                width: 100%;
+                order: 1 !important;
+                padding: 8px 12px 6px 12px;
+                justify-content: center;
+            }
+
+            .container { gap: 8px; }
+
+            #scramble {
+                font-size: 0.94rem;
+                line-height: 1.38;
+                word-spacing: 4px;
+            }
+
+            .timer-wrapper { padding: 2px 0; }
+            #timer { font-size: clamp(3.5rem, 14.5vw, 4.8rem); letter-spacing: -2px; }
+            #variance { font-size: 0.86rem; margin-top: 0.2rem; min-height: 1.1rem; }
+
+            .metrics-display-line { gap: 10px; font-size: 0.74rem; }
+
+            .visuals-row { gap: 14px; }
+
+            .cube-visualization {
+                width: 136px;
+                height: 102px;
+                gap: 3px;
+            }
+            .face { gap: 1px; padding: 1.5px; }
+
+            .top-down-grid {
+                grid-template-columns: 7px repeat(3, 21px) 7px;
+                grid-template-rows: 7px repeat(3, 21px) 7px;
+                gap: 1.5px;
+                padding: 3px;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 236px;
+                border-left: none !important;
+                border-right: none !important;
+                border-top: 1px solid var(--border-color);
+                padding: 8px 10px;
+                order: 2 !important;
+                display: grid !important;
+                grid-template-columns: 1.05fr 1fr;
+                grid-template-rows: auto 1fr;
+                gap: 6px 8px;
+                flex-shrink: 0;
+            }
+
+            .sidebar-left-col {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                min-height: 0;
+            }
+
+            .sidebar-right-col {
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+            }
+
+            .sidebar .theme-trigger-btn,
+            .sidebar .settings-trigger-btn,
+            .sidebar .layout-btn {
+                display: none !important;
+            }
+
+            .mode-btn { font-size: 0.7rem; padding: 4px 2px; }
+            .session-select, .trainer-select-btn { height: 30px; font-size: 0.72rem; }
+            .stats-section { gap: 4px; }
+            .stat-card { padding: 4px 2px; }
+            .stat-label { font-size: 0.6rem; }
+            .stat-val { font-size: 0.74rem; }
+
+            .history-header { padding: 5px 8px; }
+            .history-list { padding: 2px 4px; font-size: 0.72rem; }
+            .history-item { padding: 3px 4px; }
+            .history-case-tag { max-width: 58px; font-size: 0.62rem; }
+        }
+    </style>
+</head>
+<body class="sidebar-left" data-theme="dark">
+
+    <!-- Mobile Top Bar -->
+    <div class="mobile-top-bar">
+        <span class="mobile-brand">^^cubetest</span>
+        <div class="mobile-actions">
+            <button class="icon-btn theme-trigger-btn" data-action="toggle-theme" title="toggle light / dark">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="8"></circle>
+                    <path d="M12 4v16"></path>
+                </svg>
+            </button>
+            <button class="icon-btn settings-trigger-btn" data-action="open-settings" title="settings">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Stage -->
+    <div class="main-content">
+        <div class="touch-zone" id="touchZone"></div>
+        <div class="container">
+            <div class="trainer-info-bar" id="trainerInfoBar">
+                <span class="trainer-case-label" id="trainerActiveCaseName">case: T-Perm</span>
+                <button type="button" class="trainer-pill-btn" id="toggleAlgBtn">show alg</button>
+                <button type="button" class="trainer-pill-btn" id="skipCaseBtn">skip</button>
+            </div>
+            <div class="trainer-alg-text" id="trainerAlgText" style="display: none;"></div>
+
+            <div id="scramble">generating scramble...</div>
+
+            <div class="timer-wrapper">
+                <div id="timer">0.00</div>
+                <div id="variance" class="hidden"></div>
+            </div>
+
+            <div class="metrics-display-line" id="centerMetricsLine"></div>
+
+            <div class="visuals-row">
+                <div class="cube-visualization" id="cubeDisplay">
+                    <div class="face face-u" id="face-U"></div>
+                    <div class="face face-l" id="face-L"></div>
+                    <div class="face face-f" id="face-F"></div>
+                    <div class="face face-r" id="face-R"></div>
+                    <div class="face face-b" id="face-B"></div>
+                    <div class="face face-d" id="face-D"></div>
+                </div>
+
+                <div class="top-down-case-box" id="topDownCaseBox">
+                    <div class="top-down-grid" id="topDownGrid"></div>
+                    <span class="top-down-label">top view (front = bottom)</span>
+                </div>
+            </div>
+        </div>
+        <div class="shortcut-hint" id="shortcutHint">[space / touch] hold to ready • [esc] close modal</div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-left-col">
+            <div class="brand-header">
+                <span class="brand-title">^^cubetest</span>
+            </div>
+
+            <div class="mode-switcher" id="modeSwitcher">
+                <button type="button" class="mode-btn active" data-mode="timer">timer</button>
+                <button type="button" class="mode-btn" data-mode="pll">pll</button>
+                <button type="button" class="mode-btn" data-mode="oll">oll</button>
+            </div>
+
+            <div class="menu-header">
+                <div class="session-container" id="sessionDropdownWrapper">
+                    <select class="session-select" id="sessionSelect"></select>
+                </div>
+                <div class="session-container" id="trainerSelectWrapper" style="display: none;">
+                    <button type="button" class="trainer-select-btn" id="openCaseSelectorBtn">
+                        <span>cases</span>
+                        <span class="trainer-count-badge" id="selectedCasesCountBadge">21/21</span>
+                    </button>
+                </div>
+
+                <button class="icon-btn theme-trigger-btn" data-action="toggle-theme" title="toggle light / dark">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="8"></circle>
+                        <path d="M12 4v16"></path>
+                    </svg>
+                </button>
+
+                <button class="icon-btn settings-trigger-btn" data-action="open-settings" title="settings">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+
+                <button class="icon-btn layout-btn" id="layoutToggleBtn" title="toggle sidebar side">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="18" height="18"></rect>
+                        <line x1="9" y1="3" x2="9" y2="21"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="stats-section">
+                <div class="stat-card">
+                    <span class="stat-label">best</span>
+                    <span class="stat-val" id="bestTime">-</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">ao5</span>
+                    <span class="stat-val" id="ao5">-</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">ao12</span>
+                    <span class="stat-val" id="ao12">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-right-col">
+            <div class="history-panel">
+                <div class="history-header">
+                    <div class="history-title" id="historyTitleLabel">solves</div>
+                    <button class="clear-btn" id="clearBtn">clear</button>
+                </div>
+                <ul class="history-list" id="historyList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Case Selection Modal -->
+    <div class="modal-overlay" id="caseSelectModal">
+        <div class="modal-card cases-card">
+            <div class="modal-header-row">
+                <h3 class="modal-title" id="caseModalTitle">select pll cases</h3>
+                <button class="modal-x-close-btn" data-close-modal aria-label="close">esc</button>
+            </div>
+            <div class="case-toolbar">
+                <button type="button" class="case-tool-btn" id="selectAllCasesBtn">select all</button>
+                <button type="button" class="case-tool-btn" id="deselectAllCasesBtn">clear all</button>
+                <span style="font-size: 0.7rem; color: var(--dim-color); margin-left: auto;">click card to toggle</span>
+            </div>
+            <div class="case-filter-bar" id="caseFilterBar"></div>
+            <div class="case-grid-scroll" id="caseGridContainer"></div>
+        </div>
+    </div>
+
+    <!-- Edit Solve Modal -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-card">
+            <div class="modal-header-row">
+                <h3 class="modal-title" id="modalTitle">edit solve #0</h3>
+                <button class="modal-x-close-btn" data-close-modal aria-label="close">esc</button>
+            </div>
+            <div class="modal-scramble-display" id="modalScrambleDisplay">no scramble data</div>
+            <div class="modal-time-display" id="modalTimeDisplay">0.00</div>
+            <div class="modal-options">
+                <button class="option-btn" id="modPlusTwoBtn">+2 seconds</button>
+                <button class="option-btn" id="modDnfBtn">dnf</button>
+                <button class="option-btn delete-btn" id="modDeleteBtn">delete solve</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-card settings-card">
+            <div class="modal-header-row">
+                <h3 class="modal-title">settings</h3>
+                <button class="modal-x-close-btn" data-close-modal aria-label="close">esc</button>
+            </div>
+
+            <div class="settings-section-block">
+                <div class="settings-section-title">trainer preferences</div>
+                <p class="settings-section-desc">configure pll and oll practice behavior</p>
+
+                <div class="settings-row">
+                    <div class="settings-label-group">
+                        <div class="settings-control-title">random auf</div>
+                        <div class="settings-control-desc">randomize u-layer angle before & after setup</div>
+                    </div>
+                    <button type="button" class="toggle-switch is-active" id="randomAufToggleBtn" role="switch" aria-checked="true">
+                        <span class="sw-on">on</span>
+                        <span class="sw-off">off</span>
+                    </button>
+                </div>
+
+                <div class="settings-row">
+                    <div class="settings-label-group">
+                        <div class="settings-control-title">show case name</div>
+                        <div class="settings-control-desc">hide name for blind case recognition</div>
+                    </div>
+                    <button type="button" class="toggle-switch is-active" id="showCaseNameToggleBtn" role="switch" aria-checked="true">
+                        <span class="sw-on">on</span>
+                        <span class="sw-off">off</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="settings-section-block">
+                <div class="settings-section-title">session manager</div>
+                <p class="settings-section-desc">adjust session count or rename active sessions</p>
+                <div class="session-count-row">
+                    <span class="session-count-label">total sessions</span>
+                    <button type="button" class="session-step-btn" id="sessionDecBtn">-</button>
+                    <span class="session-count-value" id="sessionCountDisplay">5</span>
+                    <button type="button" class="session-step-btn" id="sessionIncBtn">+</button>
+                </div>
+                <div class="session-rename-list" id="sessionRenameContainer"></div>
+            </div>
+
+            <div class="settings-section-block">
+                <div class="settings-section-title">timer preferences</div>
+                <p class="settings-section-desc">customize display elements and cube event</p>
+
+                <div class="settings-row">
+                    <div class="settings-label-group">
+                        <div class="settings-control-title">cube event</div>
+                        <div class="settings-control-desc">switch between 3x3 and 2x2</div>
+                    </div>
+                    <select class="session-select" id="cubeTypeSelect" style="width: auto; height: 28px;">
+                        <option value="3x3">3x3</option>
+                        <option value="2x2">2x2</option>
+                    </select>
+                </div>
+
+                <div class="settings-row">
+                    <div class="settings-label-group">
+                        <div class="settings-control-title">show timer during solve</div>
+                        <div class="settings-control-desc">display running time while solving</div>
+                    </div>
+                    <button type="button" class="toggle-switch is-active" id="timerVisibilityToggleBtn" role="switch" aria-checked="true">
+                        <span class="sw-on">on</span>
+                        <span class="sw-off">off</span>
+                    </button>
+                </div>
+
+                <div class="settings-row">
+                    <div class="settings-label-group">
+                        <div class="settings-control-title">scramble display</div>
+                        <div class="settings-control-desc">show or hide scramble text</div>
+                    </div>
+                    <button type="button" class="toggle-switch is-active" id="scrambleToggleBtn" role="switch" aria-checked="true">
+                        <span class="sw-on">on</span>
+                        <span class="sw-off">off</span>
+                    </button>
+                </div>
+
+                <div class="settings-row">
+                    <div class="settings-label-group">
+                        <div class="settings-control-title">cube visualization</div>
+                        <div class="settings-control-desc">show or hide 2d net diagram</div>
+                    </div>
+                    <button type="button" class="toggle-switch is-active" id="cubeToggleBtn" role="switch" aria-checked="true">
+                        <span class="sw-on">on</span>
+                        <span class="sw-off">off</span>
+                    </button>
+                </div>
+
+                <div class="settings-row">
+                    <div class="settings-label-group">
+                        <div class="settings-control-title">solve metrics view</div>
+                        <div class="settings-control-desc">display average trackers below timer</div>
+                    </div>
+                    <button type="button" class="toggle-switch is-active" id="metricsToggleBtn" role="switch" aria-checked="true">
+                        <span class="sw-on">on</span>
+                        <span class="sw-off">off</span>
+                    </button>
+                </div>
+
+                <div class="settings-row block-input-row">
+                    <div class="settings-label-group">
+                        <div class="settings-control-title">configure metrics trackers</div>
+                        <div class="settings-control-desc">comma-separated sizes (e.g. 3, 5, 12, 50)</div>
+                    </div>
+                    <input type="text" class="settings-text-input" id="metricsFormatInput" value="3, 5, 12" placeholder="3, 5, 12">
+                </div>
+            </div>
+
+            <div class="settings-section-block">
+                <div class="settings-section-title">data management</div>
+                <p class="settings-section-desc">export current session solves to a plain text file</p>
+                <button class="option-btn" id="exportBtn" style="width: auto; padding: 7px 14px;">export active session (.txt)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // =========================================================================
+        // 1. ALGORITHM DATABASES
+        // =========================================================================
+        const PLL_CASES = [
+            { id: 'Aa', name: 'Aa-Perm', group: 'corners',  alg: "x R' U R' D2 R U' R' D2 R2 x'" },
+            { id: 'Ab', name: 'Ab-Perm', group: 'corners',  alg: "x R2 D2 R U R' D2 R U' R x'" },
+            { id: 'E',  name: 'E-Perm',  group: 'corners',  alg: "x' R U' R' D R U R' D' R U R' D R U' R' D' x" },
+            { id: 'Ua', name: 'Ua-Perm', group: 'edges',    alg: "R U' R U R U R U' R' U' R2" },
+            { id: 'Ub', name: 'Ub-Perm', group: 'edges',    alg: "R2 U R U R' U' R' U' R' U R'" },
+            { id: 'H',  name: 'H-Perm',  group: 'edges',    alg: "M2 U M2 U2 M2 U M2" },
+            { id: 'Z',  name: 'Z-Perm',  group: 'edges',    alg: "M' U M2 U M2 U M' U2 M2" },
+            { id: 'T',  name: 'T-Perm',  group: 'adjacent', alg: "R U R' U' R' F R2 U' R' U' R U R' F'" },
+            { id: 'Jb', name: 'Jb-Perm', group: 'adjacent', alg: "R U R' F' R U R' U' R' F R2 U' R'" },
+            { id: 'Ja', name: 'Ja-Perm', group: 'adjacent', alg: "R' U L' U2 R U' R' U2 R L" },
+            { id: 'Ra', name: 'Ra-Perm', group: 'adjacent', alg: "R U' R' U' R U R D R' U' R D' R' U2 R'" },
+            { id: 'Rb', name: 'Rb-Perm', group: 'adjacent', alg: "R' U2 R U2 R' F R U R' U' R' F' R2" },
+            { id: 'F',  name: 'F-Perm',  group: 'adjacent', alg: "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R" },
+            { id: 'V',  name: 'V-Perm',  group: 'diagonal', alg: "R' U R' U' y R' F' R2 U' R' U R' F R F y'" },
+            { id: 'Y',  name: 'Y-Perm',  group: 'diagonal', alg: "F R U' R' U' R U R' F' R U R' U' R' F R F'" },
+            { id: 'Na', name: 'Na-Perm', group: 'diagonal', alg: "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'" },
+            { id: 'Nb', name: 'Nb-Perm', group: 'diagonal', alg: "R' U R U' R' F' U' F R U R' F R' F' R U' R" },
+            { id: 'Ga', name: 'Ga-Perm', group: 'g-perms',  alg: "R2 U R' U R' U' R U' R2 D U' R' U R D'" },
+            { id: 'Gb', name: 'Gb-Perm', group: 'g-perms',  alg: "R' U' R U D' R2 U R' U R U' R U' R2 D" },
+            { id: 'Gc', name: 'Gc-Perm', group: 'g-perms',  alg: "R2 U' R U' R U R' U R2 D' U R U' R' D" },
+            { id: 'Gd', name: 'Gd-Perm', group: 'g-perms',  alg: "R U R' U' D R2 U' R U' R' U R' U R2 D'" }
+        ];
+
+        const OLL_CASES = [
+            { id: 'OLL 1',  name: 'OLL 1',            group: 'dot',       alg: "R U2 R2 F R F' U2 R' F R F'" },
+            { id: 'OLL 2',  name: 'OLL 2',            group: 'dot',       alg: "F R U R' U' F' f R U R' U' f'" },
+            { id: 'OLL 3',  name: 'OLL 3',            group: 'dot',       alg: "f R U R' U' f' U' F R U R' U' F'" },
+            { id: 'OLL 4',  name: 'OLL 4',            group: 'dot',       alg: "f R U R' U' f' U F R U R' U' F'" },
+            { id: 'OLL 5',  name: 'OLL 5',            group: 'square',    alg: "r' U2 R U R' U r" },
+            { id: 'OLL 6',  name: 'OLL 6',            group: 'square',    alg: "r U2 R' U' R U' r'" },
+            { id: 'OLL 7',  name: 'OLL 7',            group: 'lightning', alg: "r U R' U R U2 r'" },
+            { id: 'OLL 8',  name: 'OLL 8',            group: 'lightning', alg: "r' U' R U' R' U2 r" },
+            { id: 'OLL 9',  name: 'OLL 9',            group: 'fish',      alg: "R U R' U' R' F R2 U R' U' F'" },
+            { id: 'OLL 10', name: 'OLL 10',           group: 'fish',      alg: "R U R' U R' F R F' R U2 R'" },
+            { id: 'OLL 11', name: 'OLL 11',           group: 'lightning', alg: "r' R2 U R' U R U2 R' U M'" },
+            { id: 'OLL 12', name: 'OLL 12',           group: 'lightning', alg: "M' R' U' R U' R' U2 R U' M" },
+            { id: 'OLL 13', name: 'OLL 13',           group: 'knight',    alg: "F U R U' R2 F' R U R U' R'" },
+            { id: 'OLL 14', name: 'OLL 14',           group: 'knight',    alg: "R' F R U R' F' R F U' F'" },
+            { id: 'OLL 15', name: 'OLL 15',           group: 'knight',    alg: "r' U' r R' U' R U r' U r" },
+            { id: 'OLL 16', name: 'OLL 16',           group: 'knight',    alg: "r U r' R U R' U' r U' r'" },
+            { id: 'OLL 17', name: 'OLL 17',           group: 'dot',       alg: "R U R' U R' F R F' U2 R' F R F'" },
+            { id: 'OLL 18', name: 'OLL 18',           group: 'dot',       alg: "r U R' U R U2 r2 U' R U' R' U2 r" },
+            { id: 'OLL 19', name: 'OLL 19',           group: 'dot',       alg: "r' R U R U R' U' M' R' F R F'" },
+            { id: 'OLL 20', name: 'OLL 20',           group: 'dot',       alg: "r U R' U' M2 U R U' R' U' M'" },
+            { id: 'OLL 21', name: 'OLL 21 (H)',       group: 'cross',     alg: "R U2 R' U' R U R' U' R U' R'" },
+            { id: 'OLL 22', name: 'OLL 22 (Pi)',      group: 'cross',     alg: "R U2 R2 U' R2 U' R2 U2 R" },
+            { id: 'OLL 23', name: 'OLL 23 (U)',       group: 'cross',     alg: "R2 D R' U2 R D' R' U2 R'" },
+            { id: 'OLL 24', name: 'OLL 24 (T)',       group: 'cross',     alg: "r U R' U' r' F R F'" },
+            { id: 'OLL 25', name: 'OLL 25 (L)',       group: 'cross',     alg: "F' r U R' U' r' F R" },
+            { id: 'OLL 26', name: 'OLL 26 (Antisune)',group: 'cross',     alg: "R U2 R' U' R U' R'" },
+            { id: 'OLL 27', name: 'OLL 27 (Sune)',    group: 'cross',     alg: "R U R' U R U2 R'" },
+            { id: 'OLL 28', name: 'OLL 28',           group: 'corners',   alg: "r U R' U' r' R U R U' R'" },
+            { id: 'OLL 29', name: 'OLL 29',           group: 'awkward',   alg: "R U R' U' R U' R' F' U' F R U R'" },
+            { id: 'OLL 30', name: 'OLL 30',           group: 'awkward',   alg: "F U R U2 R' U' R U2 R' U' F'" },
+            { id: 'OLL 31', name: 'OLL 31',           group: 'p-shape',   alg: "R' U' F U R U' R' F' R" },
+            { id: 'OLL 32', name: 'OLL 32',           group: 'p-shape',   alg: "L U F' U' L' U L F L'" },
+            { id: 'OLL 33', name: 'OLL 33',           group: 't-shape',   alg: "R U R' U' R' F R F'" },
+            { id: 'OLL 34', name: 'OLL 34',           group: 'c-shape',   alg: "R U R2 U' R' F R U R U' F'" },
+            { id: 'OLL 35', name: 'OLL 35',           group: 'fish',      alg: "R U2 R2 F R F' R U2 R'" },
+            { id: 'OLL 36', name: 'OLL 36',           group: 'w-shape',   alg: "L' U' L U' L' U L U L F' L' F" },
+            { id: 'OLL 37', name: 'OLL 37',           group: 'fish',      alg: "F R' F' R U R U' R'" },
+            { id: 'OLL 38', name: 'OLL 38',           group: 'w-shape',   alg: "R U R' U R U' R' U' R' F R F'" },
+            { id: 'OLL 39', name: 'OLL 39',           group: 'lightning', alg: "L F' L' U' L U F U' L'" },
+            { id: 'OLL 40', name: 'OLL 40',           group: 'lightning', alg: "R' F R U R' U' F' U R" },
+            { id: 'OLL 41', name: 'OLL 41',           group: 'awkward',   alg: "R U R' U R U2 R' F R U R' U' F'" },
+            { id: 'OLL 42', name: 'OLL 42',           group: 'awkward',   alg: "R' U' R U' R' U2 R F R U R' U' F'" },
+            { id: 'OLL 43', name: 'OLL 43',           group: 'p-shape',   alg: "F' U' L' U L F" },
+            { id: 'OLL 44', name: 'OLL 44',           group: 'p-shape',   alg: "F U R U' R' F'" },
+            { id: 'OLL 45', name: 'OLL 45',           group: 't-shape',   alg: "F R U R' U' F'" },
+            { id: 'OLL 46', name: 'OLL 46',           group: 'c-shape',   alg: "R' U' R' F R F' U R" },
+            { id: 'OLL 47', name: 'OLL 47',           group: 'l-shape',   alg: "F' L' U' L U L' U' L U F" },
+            { id: 'OLL 48', name: 'OLL 48',           group: 'l-shape',   alg: "F R U R' U' R U R' U' F'" },
+            { id: 'OLL 49', name: 'OLL 49',           group: 'l-shape',   alg: "r U' r2 U r2 U r2 U' r" },
+            { id: 'OLL 50', name: 'OLL 50',           group: 'l-shape',   alg: "r' U r2 U' r2 U' r2 U r'" },
+            { id: 'OLL 51', name: 'OLL 51',           group: 'line',      alg: "f R U R' U' R U R' U' f'" },
+            { id: 'OLL 52', name: 'OLL 52',           group: 'line',      alg: "R' F' U' F U' R U R' U R" },
+            { id: 'OLL 53', name: 'OLL 53',           group: 'l-shape',   alg: "r' U2 R U R' U' R U R' U r" },
+            { id: 'OLL 54', name: 'OLL 54',           group: 'l-shape',   alg: "r U2 R' U' R U R' U' R U' r'" },
+            { id: 'OLL 55', name: 'OLL 55',           group: 'line',      alg: "R' F R U R U' R2 F' R2 U' R' U R U R'" },
+            { id: 'OLL 56', name: 'OLL 56',           group: 'line',      alg: "r' U' r U' R' U R U' R' U R r' U r" },
+            { id: 'OLL 57', name: 'OLL 57',           group: 'corners',   alg: "R U R' U' M' U R U' r'" }
+        ];
+
+        // =========================================================================
+        // 2. UINT8ARRAY CUBE ENGINE
+        // =========================================================================
+        const FACES = ['U', 'D', 'R', 'L', 'F', 'B'];
+        const COLOR_CLASSES = ['c-u', 'c-d', 'c-r', 'c-l', 'c-f', 'c-b'];
+        const FACE_OFFSET = { U: 0, D: 9, R: 18, L: 27, F: 36, B: 45 };
+
+        const ADJ_RINGS = {
+            U: [45,46,47, 18,19,20, 36,37,38, 27,28,29],
+            D: [42,43,44, 24,25,26, 51,52,53, 33,34,35],
+            L: [0,3,6,    36,39,42, 9,12,15,  53,50,47],
+            R: [8,5,2,    45,48,51, 17,14,11, 44,41,38],
+            F: [6,7,8,    18,21,24, 11,10,9,  35,32,29],
+            B: [2,1,0,    27,30,33, 15,16,17, 26,23,20]
+        };
+
+        const M_RING = [1,4,7, 37,40,43, 10,13,16, 52,49,46];
+        const E_RING = [39,40,41, 21,22,23, 48,49,50, 30,31,32];
+        const S_RING = [3,4,5, 19,22,25, 14,13,12, 34,31,28];
+
+        const CubeEngine = {
+            state: new Uint8Array(54),
+
+            reset(yellowTop = false, buf = this.state) {
+                if (yellowTop) {
+                    buf.fill(1, 0, 9);
+                    buf.fill(0, 9, 18);
+                    buf.fill(3, 18, 27);
+                    buf.fill(2, 27, 36);
+                    buf.fill(4, 36, 45);
+                    buf.fill(5, 45, 54);
+                } else {
+                    for (let f = 0; f < 6; f++) buf.fill(f, f * 9, (f + 1) * 9);
+                }
+            },
+
+            cycle12(buf, r) {
+                const t0 = buf[r[9]], t1 = buf[r[10]], t2 = buf[r[11]];
+                for (let i = 11; i >= 3; i--) buf[r[i]] = buf[r[i - 3]];
+                buf[r[0]] = t0; buf[r[1]] = t1; buf[r[2]] = t2;
+            },
+
+            turnOuter(buf, face) {
+                const o = FACE_OFFSET[face];
+                const t0 = buf[o], t1 = buf[o + 1];
+                buf[o] = buf[o + 6]; buf[o + 6] = buf[o + 8]; buf[o + 8] = buf[o + 2]; buf[o + 2] = t0;
+                buf[o + 1] = buf[o + 3]; buf[o + 3] = buf[o + 7]; buf[o + 7] = buf[o + 5]; buf[o + 5] = t1;
+                this.cycle12(buf, ADJ_RINGS[face]);
+            },
+
+            applyMove(move, buf = this.state) {
+                if (!move) return;
+                const base = move[0];
+                const mod = move.slice(1);
+                const turns = mod === '' ? 1 : mod === "'" ? 3 : 2;
+
+                for (let t = 0; t < turns; t++) {
+                    switch (base) {
+                        case 'U': case 'D': case 'L': case 'R': case 'F': case 'B':
+                            this.turnOuter(buf, base); break;
+                        case 'M': this.cycle12(buf, M_RING); break;
+                        case 'E': this.cycle12(buf, E_RING); break;
+                        case 'S': this.cycle12(buf, S_RING); break;
+                        case 'r':
+                            this.turnOuter(buf, 'R');
+                            this.cycle12(buf, M_RING); this.cycle12(buf, M_RING); this.cycle12(buf, M_RING);
+                            break;
+                        case 'l':
+                            this.turnOuter(buf, 'L');
+                            this.cycle12(buf, M_RING);
+                            break;
+                        case 'u':
+                            this.turnOuter(buf, 'U');
+                            this.cycle12(buf, E_RING); this.cycle12(buf, E_RING); this.cycle12(buf, E_RING);
+                            break;
+                        case 'd':
+                            this.turnOuter(buf, 'D');
+                            this.cycle12(buf, E_RING);
+                            break;
+                        case 'f':
+                            this.turnOuter(buf, 'F');
+                            this.cycle12(buf, S_RING);
+                            break;
+                        case 'b':
+                            this.turnOuter(buf, 'B');
+                            this.cycle12(buf, S_RING); this.cycle12(buf, S_RING); this.cycle12(buf, S_RING);
+                            break;
+                        case 'x':
+                            this.turnOuter(buf, 'R');
+                            this.cycle12(buf, M_RING); this.cycle12(buf, M_RING); this.cycle12(buf, M_RING);
+                            this.turnOuter(buf, 'L'); this.turnOuter(buf, 'L'); this.turnOuter(buf, 'L');
+                            break;
+                        case 'y':
+                            this.turnOuter(buf, 'U');
+                            this.cycle12(buf, E_RING); this.cycle12(buf, E_RING); this.cycle12(buf, E_RING);
+                            this.turnOuter(buf, 'D'); this.turnOuter(buf, 'D'); this.turnOuter(buf, 'D');
+                            break;
+                        case 'z':
+                            this.turnOuter(buf, 'F');
+                            this.cycle12(buf, S_RING);
+                            this.turnOuter(buf, 'B'); this.turnOuter(buf, 'B'); this.turnOuter(buf, 'B');
+                            break;
+                    }
+                }
+            },
+
+            applySequence(seq, buf = this.state) {
+                const moves = seq.split(' ');
+                for (let i = 0; i < moves.length; i++) {
+                    if (moves[i]) this.applyMove(moves[i], buf);
+                }
+            },
+
+            invertAlg(algStr) {
+                const tokens = algStr.trim().split(/\s+/);
+                const out = new Array(tokens.length);
+                for (let i = 0; i < tokens.length; i++) {
+                    const tok = tokens[tokens.length - 1 - i];
+                    if (tok.endsWith('2')) out[i] = tok;
+                    else if (tok.endsWith("'")) out[i] = tok.slice(0, -1);
+                    else out[i] = tok + "'";
+                }
+                return out.join(' ');
+            }
+        };
+
+        // =========================================================================
+        // 3. SCRAMBLE GENERATORS
+        // =========================================================================
+        const Scrambler = {
+            MOVES_3X3: ['U', 'D', 'R', 'L', 'F', 'B'],
+            MOVES_2X2: ['U', 'R', 'F'],
+            MODIFIERS: ['', "'", '2'],
+            AUF: ['', 'U', "U'", 'U2'],
+            OPPOSITE: { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' },
+
+            gen3x3(len = 20) {
+                const out = new Array(len);
+                let last = '', secondLast = '';
+                for (let i = 0; i < len; i++) {
+                    let face;
+                    do {
+                        face = this.MOVES_3X3[(Math.random() * 6) | 0];
+                    } while (face === last || (face === secondLast && this.OPPOSITE[face] === last));
+                    out[i] = face + this.MODIFIERS[(Math.random() * 3) | 0];
+                    secondLast = last;
+                    last = face;
+                }
+                return out.join(' ');
+            },
+
+            gen2x2(len = 10) {
+                const out = new Array(len);
+                let last = '';
+                for (let i = 0; i < len; i++) {
+                    let face;
+                    do {
+                        face = this.MOVES_2X2[(Math.random() * 3) | 0];
+                    } while (face === last);
+                    out[i] = face + this.MODIFIERS[(Math.random() * 3) | 0];
+                    last = face;
+                }
+                return out.join(' ');
+            }
+        };
+
+        // =========================================================================
+        // 4. APPLICATION STATE & STORAGE
+        // =========================================================================
+        const AppState = {
+            mode: 'timer',
+            selectedPllIds: PLL_CASES.map(c => c.id),
+            selectedOllIds: OLL_CASES.map(c => c.id),
+            activeGroupFilter: 'all',
+            currentCase: null,
+            randomAuf: true,
+            showCaseName: true,
+            algRevealed: false,
+
+            cubeType: '3x3',
+            timerState: 'idle',
+            startTime: 0,
+            rafId: null,
+            holdTimeout: null,
+            editingIndex: null,
+            lastScramble: '',
+
+            currentSession: 'session1',
+            totalSessions: 5,
+            theme: 'dark',
+            showScramble: true,
+            showTimer: true,
+            showCube: true,
+            showMetrics: true,
+            metricsList: [3, 5, 12],
+
+            sessions: { pll: [], oll: [] },
+            sessionNames: {},
+
+            init() {
+                for (let i = 1; i <= 10; i++) {
+                    this.sessions[`session${i}`] = [];
+                    this.sessionNames[`session${i}`] = `session ${i}`;
+                }
+            },
+
+            getActiveBucket() {
+                return this.mode === 'timer' ? this.currentSession : this.mode;
+            },
+
+            save() {
+                try {
+                    localStorage.setItem('cube_timer_sessions', JSON.stringify(this.sessions));
+                    localStorage.setItem('cube_timer_session_names', JSON.stringify(this.sessionNames));
+                    localStorage.setItem('cube_timer_total_sessions', this.totalSessions);
+                    localStorage.setItem('cube_timer_active_session', this.currentSession);
+                    localStorage.setItem('cube_timer_show_timer', this.showTimer);
+                    localStorage.setItem('cube_timer_show_scramble', this.showScramble);
+                    localStorage.setItem('cube_timer_show_cube', this.showCube);
+                    localStorage.setItem('cube_timer_show_metrics', this.showMetrics);
+                    localStorage.setItem('cube_timer_metrics_list', JSON.stringify(this.metricsList));
+                    localStorage.setItem('cube_timer_cube_type', this.cubeType);
+                    localStorage.setItem('cube_timer_selected_pll', JSON.stringify(this.selectedPllIds));
+                    localStorage.setItem('cube_timer_selected_oll', JSON.stringify(this.selectedOllIds));
+                    localStorage.setItem('cube_timer_random_auf', this.randomAuf);
+                    localStorage.setItem('cube_timer_show_case_name', this.showCaseName);
+                } catch (e) {}
+            },
+
+            load() {
+                this.init();
+                const getBool = (k, def) => localStorage.getItem(k) !== null ? localStorage.getItem(k) === 'true' : def;
+
+                try {
+                    const savedSessions = JSON.parse(localStorage.getItem('cube_timer_sessions'));
+                    if (savedSessions) {
+                        Object.keys(savedSessions).forEach(k => {
+                            if (this.sessions[k]) this.sessions[k] = savedSessions[k];
+                        });
+                    }
+                    const savedPll = JSON.parse(localStorage.getItem('cube_timer_selected_pll'));
+                    if (Array.isArray(savedPll)) this.selectedPllIds = savedPll;
+
+                    const savedOll = JSON.parse(localStorage.getItem('cube_timer_selected_oll'));
+                    if (Array.isArray(savedOll)) this.selectedOllIds = savedOll;
+
+                    const savedNames = JSON.parse(localStorage.getItem('cube_timer_session_names'));
+                    if (savedNames) Object.assign(this.sessionNames, savedNames);
+
+                    const savedMetrics = JSON.parse(localStorage.getItem('cube_timer_metrics_list'));
+                    if (Array.isArray(savedMetrics)) this.metricsList = savedMetrics;
+                } catch (e) {}
+
+                const savedCount = parseInt(localStorage.getItem('cube_timer_total_sessions'), 10);
+                if (!isNaN(savedCount)) this.totalSessions = Math.max(1, Math.min(10, savedCount));
+
+                const savedActive = localStorage.getItem('cube_timer_active_session');
+                if (savedActive && this.sessions[savedActive]) this.currentSession = savedActive;
+
+                const savedTheme = localStorage.getItem('cube_timer_theme');
+                this.theme = savedTheme === 'light' ? 'light' : 'dark';
+                this.cubeType = localStorage.getItem('cube_timer_cube_type') || '3x3';
+                this.randomAuf = getBool('cube_timer_random_auf', true);
+                this.showCaseName = getBool('cube_timer_show_case_name', true);
+                this.showTimer = getBool('cube_timer_show_timer', true);
+                this.showScramble = getBool('cube_timer_show_scramble', true);
+                this.showCube = getBool('cube_timer_show_cube', true);
+                this.showMetrics = getBool('cube_timer_show_metrics', true);
+            }
+        };
+
+        // =========================================================================
+        // 5. STATISTICS & FORMATTING
+        // =========================================================================
+        const Stats = {
+            formatTime(sec, includeSign = false) {
+                if (isNaN(sec) || sec === null) return '-';
+                const abs = Math.abs(sec);
+                let str = '';
+                if (abs < 60) {
+                    str = abs.toFixed(2);
+                } else {
+                    const m = Math.floor(abs / 60);
+                    const s = Math.floor(abs % 60);
+                    const ms = Math.floor((abs % 1) * 100);
+                    str = `${m}:${s < 10 ? '0' + s : s}.${ms < 10 ? '0' + ms : ms}`;
+                }
+                return includeSign ? (sec >= 0 ? '+' : '-') + str : str;
+            },
+
+            formatSolve(solve) {
+                if (!solve) return '-';
+                if (solve.dnf) return 'dnf';
+                const val = solve.rawTime + (solve.plusTwo ? 2 : 0);
+                return this.formatTime(val) + (solve.plusTwo ? ' (+2)' : '');
+            },
+
+            effectiveTime(solve) {
+                if (!solve || solve.dnf) return null;
+                return solve.rawTime + (solve.plusTwo ? 2 : 0);
+            },
+
+            best(solves) {
+                let min = Infinity;
+                for (let i = 0; i < solves.length; i++) {
+                    const t = this.effectiveTime(solves[i]);
+                    if (t !== null && t < min) min = t;
+                }
+                return min === Infinity ? '-' : this.formatTime(min);
+            },
+
+            averageOf(solves, n) {
+                if (solves.length < n) return '-';
+                const slice = solves.slice(-n);
+                let dnfCount = 0;
+                const vals = new Array(n);
+
+                for (let i = 0; i < n; i++) {
+                    if (slice[i].dnf) {
+                        dnfCount++;
+                        vals[i] = Infinity;
+                    } else {
+                        vals[i] = slice[i].rawTime + (slice[i].plusTwo ? 2 : 0);
+                    }
+                }
+
+                if (n < 5) {
+                    if (dnfCount > 0) return 'dnf';
+                    let sum = 0;
+                    for (let i = 0; i < n; i++) sum += vals[i];
+                    return this.formatTime(sum / n);
+                }
+
+                if (dnfCount > 1) return 'dnf';
+                vals.sort((a, b) => a - b);
+                let sum = 0;
+                for (let i = 1; i < n - 1; i++) {
+                    if (vals[i] === Infinity) return 'dnf';
+                    sum += vals[i];
+                }
+                return this.formatTime(sum / (n - 2));
+            }
+        };
+
+        // =========================================================================
+        // 6. DOM & CUBE VISUALIZER
+        // =========================================================================
+        const TOP_DOWN_CELLS = [
+            null, 47, 46, 45, null,
+            27,    0,  1,  2,   20,
+            28,    3,  4,  5,   19,
+            29,    6,  7,  8,   18,
+            null, 36, 37, 38, null
+        ];
+
+        const DOM = {
+            timer: document.getElementById('timer'),
+            variance: document.getElementById('variance'),
+            metricsLine: document.getElementById('centerMetricsLine'),
+            scramble: document.getElementById('scramble'),
+            cubeDisplay: document.getElementById('cubeDisplay'),
+            topDownBox: document.getElementById('topDownCaseBox'),
+            topDownGrid: document.getElementById('topDownGrid'),
+            shortcutHint: document.getElementById('shortcutHint'),
+            historyList: document.getElementById('historyList'),
+            bestTime: document.getElementById('bestTime'),
+            ao5: document.getElementById('ao5'),
+            ao12: document.getElementById('ao12'),
+            sessionSelect: document.getElementById('sessionSelect'),
+            sessionWrapper: document.getElementById('sessionDropdownWrapper'),
+            trainerWrapper: document.getElementById('trainerSelectWrapper'),
+            caseCountBadge: document.getElementById('selectedCasesCountBadge'),
+            trainerInfoBar: document.getElementById('trainerInfoBar'),
+            trainerCaseName: document.getElementById('trainerActiveCaseName'),
+            toggleAlgBtn: document.getElementById('toggleAlgBtn'),
+            trainerAlgText: document.getElementById('trainerAlgText'),
+            historyTitle: document.getElementById('historyTitleLabel'),
+            faceEls: {},
+            stickerEls: new Array(54),
+            topDownEls: [],
+            lastRenderedMode: null
+        };
+
+        function initVisualizerDOM() {
+            FACES.forEach((f, fIdx) => {
+                const faceEl = document.getElementById(`face-${f}`);
+                DOM.faceEls[f] = faceEl;
+                for (let i = 0; i < 9; i++) {
+                    const st = document.createElement('div');
+                    st.className = 'sticker';
+                    faceEl.appendChild(st);
+                    DOM.stickerEls[fIdx * 9 + i] = st;
+                }
+            });
+
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                if (TOP_DOWN_CELLS[i] === null) {
+                    cell.className = 'td-empty';
+                } else {
+                    cell.className = 'td-cell';
+                }
+                DOM.topDownGrid.appendChild(cell);
+                DOM.topDownEls.push(cell);
+            }
+        }
+
+        function updateTopDownView() {
+            if (AppState.mode === 'timer') return;
+            const isOll = AppState.mode === 'oll';
+            for (let i = 0; i < 25; i++) {
+                const idx = TOP_DOWN_CELLS[i];
+                if (idx === null) continue;
+                const code = CubeEngine.state[idx];
+                const cls = isOll ? (code === 1 ? 'c-d' : 'c-gray') : COLOR_CLASSES[code];
+                DOM.topDownEls[i].className = `td-cell ${cls}`;
+            }
+        }
+
+        function updateCubeVisualizer() {
+            const is2x2 = (AppState.mode === 'timer' && AppState.cubeType === '2x2');
+            const cornerMap = { 0: true, 2: true, 6: true, 8: true };
+
+            if (DOM.lastRenderedMode !== is2x2) {
+                FACES.forEach((f, fIdx) => {
+                    DOM.faceEls[f].classList.toggle('is-2x2', is2x2);
+                    for (let i = 0; i < 9; i++) {
+                        DOM.stickerEls[fIdx * 9 + i].style.display = (is2x2 && !cornerMap[i]) ? 'none' : '';
+                    }
+                });
+                DOM.lastRenderedMode = is2x2;
+            }
+
+            for (let i = 0; i < 54; i++) {
+                const targetClass = `sticker ${COLOR_CLASSES[CubeEngine.state[i]]}`;
+                if (DOM.stickerEls[i].className !== targetClass) {
+                    DOM.stickerEls[i].className = targetClass;
+                }
+            }
+
+            updateTopDownView();
+        }
+
+        // =========================================================================
+        // 7. WORKFLOW & VIEW UPDATES
+        // =========================================================================
+        function generateNextScramble() {
+            AppState.algRevealed = false;
+            DOM.trainerAlgText.style.display = 'none';
+            DOM.toggleAlgBtn.textContent = 'show alg';
+
+            if (AppState.mode === 'timer') {
+                AppState.currentCase = null;
+                AppState.lastScramble = AppState.cubeType === '2x2' ? Scrambler.gen2x2(10) : Scrambler.gen3x3(20);
+                DOM.scramble.textContent = AppState.lastScramble;
+
+                CubeEngine.reset(false);
+                CubeEngine.applySequence(AppState.lastScramble);
+                updateCubeVisualizer();
+                applyVisibility();
+                return;
+            }
+
+            const pool = AppState.mode === 'pll' ? PLL_CASES : OLL_CASES;
+            const activeIds = AppState.mode === 'pll' ? AppState.selectedPllIds : AppState.selectedOllIds;
+            const filtered = pool.filter(c => activeIds.includes(c.id));
+
+            if (filtered.length === 0) {
+                AppState.currentCase = null;
+                DOM.scramble.textContent = `no ${AppState.mode} cases selected`;
+                DOM.trainerCaseName.textContent = 'select cases';
+                CubeEngine.reset(true);
+                updateCubeVisualizer();
+                applyVisibility();
+                return;
+            }
+
+            const chosen = filtered[(Math.random() * filtered.length) | 0];
+            AppState.currentCase = chosen;
+
+            const preAuf = AppState.randomAuf ? Scrambler.AUF[(Math.random() * 4) | 0] : '';
+            const postAuf = AppState.randomAuf ? Scrambler.AUF[(Math.random() * 4) | 0] : '';
+            const inverse = CubeEngine.invertAlg(chosen.alg);
+            const fullSetup = [preAuf, inverse, postAuf].filter(Boolean).join(' ');
+
+            AppState.lastScramble = fullSetup;
+            DOM.scramble.textContent = fullSetup;
+            DOM.trainerAlgText.textContent = `alg: ${chosen.alg}`;
+            DOM.trainerCaseName.textContent = AppState.showCaseName ? `case: ${chosen.name}` : 'case: ???';
+
+            CubeEngine.reset(true);
+            CubeEngine.applySequence(fullSetup);
+            updateCubeVisualizer();
+            applyVisibility();
+        }
+
+        function applyVisibility() {
+            const running = AppState.timerState === 'running';
+            const isTrainer = AppState.mode !== 'timer';
+            DOM.scramble.classList.toggle('scramble-hidden', !AppState.showScramble || running);
+            DOM.scramble.classList.remove('hidden');
+            DOM.cubeDisplay.classList.toggle('cube-hidden', !AppState.showCube || running);
+            DOM.cubeDisplay.classList.remove('hidden');
+            DOM.topDownBox.classList.toggle('visible', isTrainer && !running);
+            DOM.topDownBox.classList.toggle('top-hidden', !AppState.showCube || !isTrainer || running);
+            DOM.metricsLine.classList.toggle('metrics-hidden', !AppState.showMetrics || running);
+            DOM.trainerInfoBar.classList.toggle('visible', isTrainer && !running);
+            DOM.shortcutHint.style.opacity = running ? '0' : '1';
+        }
+
+        function refreshStatsAndHistory() {
+            const solves = AppState.sessions[AppState.getActiveBucket()] || [];
+
+            DOM.bestTime.textContent = Stats.best(solves);
+            DOM.ao5.textContent = Stats.averageOf(solves, 5);
+            DOM.ao12.textContent = Stats.averageOf(solves, 12);
+
+            DOM.metricsLine.innerHTML = '';
+            if (AppState.metricsList.length === 0) {
+                DOM.metricsLine.textContent = '-';
+            } else {
+                const frag = document.createDocumentFragment();
+                AppState.metricsList.forEach(size => {
+                    const label = size < 5 ? `mo${size}` : `ao${size}`;
+                    const span = document.createElement('span');
+                    span.innerHTML = `${label}: <strong>${Stats.averageOf(solves, size)}</strong>`;
+                    frag.appendChild(span);
+                });
+                DOM.metricsLine.appendChild(frag);
+            }
+
+            DOM.variance.className = 'hidden';
+            DOM.variance.textContent = '';
+            if (solves.length >= 2) {
+                const curr = Stats.effectiveTime(solves[solves.length - 1]);
+                const prev = Stats.effectiveTime(solves[solves.length - 2]);
+                if (curr !== null && prev !== null) {
+                    const diff = curr - prev;
+                    DOM.variance.textContent = `(${Stats.formatTime(diff, true)})`;
+                    DOM.variance.className = diff > 0 ? 'plus' : diff < 0 ? 'minus' : '';
+                }
+            }
+
+            const frag = document.createDocumentFragment();
+            for (let i = solves.length - 1; i >= 0; i--) {
+                const s = solves[i];
+                const li = document.createElement('li');
+                li.className = 'history-item';
+
+                const tagHtml = s.caseName ? `<span class="history-case-tag" title="${s.caseName}">${s.caseName}</span>` : '';
+                li.innerHTML = `
+                    <div class="history-data">
+                        <span class="history-left-group">
+                            <span class="history-index">#${i + 1}</span>
+                            ${tagHtml}
+                        </span>
+                        <span class="history-time-val">${Stats.formatSolve(s)}</span>
+                    </div>
+                    <button class="edit-time-btn" data-edit-idx="${i}" title="edit solve">...</button>
+                `;
+                frag.appendChild(li);
+            }
+
+            for (let k = 0; k < 2; k++) {
+                const spacer = document.createElement('li');
+                spacer.className = 'history-item blank-spacer';
+                frag.appendChild(spacer);
+            }
+
+            DOM.historyList.innerHTML = '';
+            DOM.historyList.appendChild(frag);
+        }
+
+        // =========================================================================
+        // 8. TIMER LOOP & INPUT
+        // =========================================================================
+        function startTimer() {
+            AppState.timerState = 'running';
+            AppState.startTime = performance.now();
+            DOM.variance.className = 'hidden';
+            DOM.trainerAlgText.style.display = 'none';
+            applyVisibility();
+
+            if (!AppState.showTimer) DOM.timer.textContent = '...';
+
+            const tick = () => {
+                if (AppState.timerState !== 'running') return;
+                if (AppState.showTimer) {
+                    const elapsed = (performance.now() - AppState.startTime) / 1000;
+                    DOM.timer.textContent = Stats.formatTime(elapsed);
+                }
+                AppState.rafId = requestAnimationFrame(tick);
+            };
+            AppState.rafId = requestAnimationFrame(tick);
+        }
+
+        function stopTimer() {
+            AppState.timerState = 'idle';
+            cancelAnimationFrame(AppState.rafId);
+            const finalTime = (performance.now() - AppState.startTime) / 1000;
+            DOM.timer.textContent = Stats.formatTime(finalTime);
+
+            const bucket = AppState.getActiveBucket();
+            AppState.sessions[bucket].push({
+                rawTime: finalTime,
+                plusTwo: false,
+                dnf: false,
+                scramble: AppState.lastScramble || 'unknown scramble',
+                caseName: AppState.currentCase ? AppState.currentCase.name : null,
+                caseAlg: AppState.currentCase ? AppState.currentCase.alg : null
+            });
+
+            AppState.save();
+            refreshStatsAndHistory();
+            generateNextScramble();
+        }
+
+        function anyModalOpen() {
+            return document.querySelector('.modal-overlay.open') !== null;
+        }
+
+        function handlePressDown() {
+            if (anyModalOpen()) return;
+            if (AppState.timerState === 'running') {
+                stopTimer();
+            } else if (AppState.timerState === 'idle') {
+                if (document.activeElement) document.activeElement.blur();
+                AppState.timerState = 'holding';
+                DOM.variance.className = 'hidden';
+                DOM.timer.className = 'holding';
+
+                AppState.holdTimeout = setTimeout(() => {
+                    AppState.timerState = 'ready';
+                    DOM.timer.className = 'ready';
+                }, 500);
+            }
+        }
+
+        function handlePressUp() {
+            clearTimeout(AppState.holdTimeout);
+            if (AppState.timerState === 'ready') {
+                DOM.timer.className = '';
+                startTimer();
+            } else if (AppState.timerState === 'holding') {
+                AppState.timerState = 'idle';
+                DOM.timer.className = '';
+                refreshStatsAndHistory();
+            }
+        }
+
+        // =========================================================================
+        // 9. CASE SELECTOR
+        // =========================================================================
+        const tempCubeBuf = new Uint8Array(54);
+
+        function buildMiniPreview(algStr, isOll) {
+            CubeEngine.reset(true, tempCubeBuf);
+            CubeEngine.applySequence(CubeEngine.invertAlg(algStr), tempCubeBuf);
+
+            const grid = document.createElement('div');
+            grid.className = 'mini-ll-grid';
+
+            const colorOf = (idx) => {
+                const code = tempCubeBuf[idx];
+                if (isOll) return code === 1 ? 'c-d' : 'c-gray';
+                return COLOR_CLASSES[code];
+            };
+
+            const cells = [
+                null, 47, 46, 45, null,
+                27,    0,  1,  2,   20,
+                28,    3,  4,  5,   19,
+                29,    6,  7,  8,   18,
+                null, 36, 37, 38, null
+            ];
+
+            for (let i = 0; i < 25; i++) {
+                const div = document.createElement('div');
+                if (cells[i] === null) {
+                    div.className = 'mini-empty';
+                } else {
+                    div.className = `mini-st ${colorOf(cells[i])}`;
+                }
+                grid.appendChild(div);
+            }
+            return grid;
+        }
+
+        function renderCaseSelector() {
+            const isPll = AppState.mode === 'pll';
+            const list = isPll ? PLL_CASES : OLL_CASES;
+            const selected = isPll ? AppState.selectedPllIds : AppState.selectedOllIds;
+
+            document.getElementById('caseModalTitle').textContent = `select ${AppState.mode} cases (${selected.length}/${list.length})`;
+
+            const groups = ['all', ...new Set(list.map(c => c.group))];
+            const filterBar = document.getElementById('caseFilterBar');
+            filterBar.innerHTML = '';
+            groups.forEach(grp => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'group-filter-btn' + (AppState.activeGroupFilter === grp ? ' active' : '');
+                btn.textContent = grp;
+                btn.addEventListener('click', () => {
+                    AppState.activeGroupFilter = grp;
+                    renderCaseSelector();
+                });
+                filterBar.appendChild(btn);
+            });
+
+            const gridContainer = document.getElementById('caseGridContainer');
+            const frag = document.createDocumentFragment();
+            const visibleCases = AppState.activeGroupFilter === 'all'
+                ? list
+                : list.filter(c => c.group === AppState.activeGroupFilter);
+
+            visibleCases.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'case-card-item' + (selected.includes(item.id) ? ' selected' : '');
+                card.dataset.caseId = item.id;
+
+                card.appendChild(buildMiniPreview(item.alg, !isPll));
+
+                const name = document.createElement('div');
+                name.className = 'case-card-name';
+                name.textContent = item.name;
+
+                const grp = document.createElement('div');
+                grp.className = 'case-card-group';
+                grp.textContent = item.group;
+
+                card.appendChild(name);
+                card.appendChild(grp);
+                frag.appendChild(card);
+            });
+
+            gridContainer.innerHTML = '';
+            gridContainer.appendChild(frag);
+        }
+
+        function updateCaseBadge() {
+            if (AppState.mode === 'pll') {
+                DOM.caseCountBadge.textContent = `${AppState.selectedPllIds.length}/${PLL_CASES.length}`;
+            } else if (AppState.mode === 'oll') {
+                DOM.caseCountBadge.textContent = `${AppState.selectedOllIds.length}/${OLL_CASES.length}`;
+            }
+        }
+
+        // =========================================================================
+        // 10. EVENT BINDING & BOOT
+        // =========================================================================
+        function applyTheme(theme) {
+            AppState.theme = theme === 'light' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', AppState.theme);
+            localStorage.setItem('cube_timer_theme', AppState.theme);
+        }
+
+        function toggleTheme() {
+            applyTheme(AppState.theme === 'dark' ? 'light' : 'dark');
+        }
+
+        function syncSessionUI() {
+            DOM.sessionSelect.innerHTML = '';
+            for (let i = 1; i <= AppState.totalSessions; i++) {
+                const opt = document.createElement('option');
+                opt.value = `session${i}`;
+                opt.textContent = AppState.sessionNames[`session${i}`] || `session ${i}`;
+                DOM.sessionSelect.appendChild(opt);
+            }
+            const num = parseInt(AppState.currentSession.replace('session', ''), 10);
+            if (num > AppState.totalSessions) AppState.currentSession = 'session1';
+            DOM.sessionSelect.value = AppState.currentSession;
+
+            document.getElementById('sessionCountDisplay').textContent = AppState.totalSessions;
+            const renameList = document.getElementById('sessionRenameContainer');
+            renameList.innerHTML = '';
+            for (let i = 1; i <= AppState.totalSessions; i++) {
+                const row = document.createElement('div');
+                row.className = 'session-rename-item';
+                row.innerHTML = `<span>s${i}</span>`;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'session-name-input';
+                input.maxLength = 24;
+                input.value = AppState.sessionNames[`session${i}`] || `session ${i}`;
+                input.addEventListener('input', (e) => {
+                    AppState.sessionNames[`session${i}`] = e.target.value.trim().toLowerCase() || `session ${i}`;
+                    AppState.save();
+                    DOM.sessionSelect.options[i - 1].textContent = AppState.sessionNames[`session${i}`];
+                });
+                row.appendChild(input);
+                renameList.appendChild(row);
+            }
+        }
+
+        function setToggleUI(id, active) {
+            const el = document.getElementById(id);
+            el.classList.toggle('is-active', active);
+            el.setAttribute('aria-checked', String(active));
+        }
+
+        function closeAllModals() {
+            const wasCaseModalOpen = document.getElementById('caseSelectModal').classList.contains('open');
+            document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+            AppState.editingIndex = null;
+            if (wasCaseModalOpen) generateNextScramble();
+        }
+
+        function bindEvents() {
+            document.getElementById('modeSwitcher').addEventListener('click', (e) => {
+                const btn = e.target.closest('.mode-btn');
+                if (!btn || AppState.timerState === 'running') return;
+                const mode = btn.dataset.mode;
+                AppState.mode = mode;
+                AppState.activeGroupFilter = 'all';
+
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+                DOM.sessionWrapper.style.display = mode === 'timer' ? 'flex' : 'none';
+                DOM.trainerWrapper.style.display = mode === 'timer' ? 'none' : 'flex';
+                DOM.historyTitle.textContent = mode === 'timer' ? 'solves' : `${mode} solves`;
+                DOM.timer.textContent = '0.00';
+
+                updateCaseBadge();
+                refreshStatsAndHistory();
+                generateNextScramble();
+            });
+
+            document.addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('[data-action]');
+                if (actionBtn) {
+                    e.stopPropagation();
+                    const act = actionBtn.dataset.action;
+                    if (act === 'toggle-theme') {
+                        toggleTheme();
+                    } else if (act === 'open-settings') {
+                        syncSessionUI();
+                        document.getElementById('metricsFormatInput').value = AppState.metricsList.join(', ');
+                        document.getElementById('settingsModal').classList.add('open');
+                    }
+                    return;
+                }
+
+                if (e.target.closest('[data-close-modal]') || e.target.classList.contains('modal-overlay')) {
+                    closeAllModals();
+                }
+            });
+
+            document.getElementById('openCaseSelectorBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                renderCaseSelector();
+                document.getElementById('caseSelectModal').classList.add('open');
+            });
+
+            document.getElementById('caseGridContainer').addEventListener('click', (e) => {
+                const card = e.target.closest('.case-card-item');
+                if (!card) return;
+                const id = card.dataset.caseId;
+                const isPll = AppState.mode === 'pll';
+                const target = isPll ? AppState.selectedPllIds : AppState.selectedOllIds;
+                const total = isPll ? PLL_CASES.length : OLL_CASES.length;
+                const idx = target.indexOf(id);
+
+                if (idx > -1) {
+                    target.splice(idx, 1);
+                    card.classList.remove('selected');
+                } else {
+                    target.push(id);
+                    card.classList.add('selected');
+                }
+                document.getElementById('caseModalTitle').textContent = `select ${AppState.mode} cases (${target.length}/${total})`;
+                updateCaseBadge();
+                AppState.save();
+            });
+
+            document.getElementById('selectAllCasesBtn').addEventListener('click', () => {
+                if (AppState.mode === 'pll') AppState.selectedPllIds = PLL_CASES.map(c => c.id);
+                else AppState.selectedOllIds = OLL_CASES.map(c => c.id);
+                AppState.save(); updateCaseBadge(); renderCaseSelector();
+            });
+
+            document.getElementById('deselectAllCasesBtn').addEventListener('click', () => {
+                if (AppState.mode === 'pll') AppState.selectedPllIds = [];
+                else AppState.selectedOllIds = [];
+                AppState.save(); updateCaseBadge(); renderCaseSelector();
+            });
+
+            DOM.toggleAlgBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!AppState.currentCase) return;
+                AppState.algRevealed = !AppState.algRevealed;
+                DOM.trainerAlgText.style.display = AppState.algRevealed ? 'block' : 'none';
+                DOM.toggleAlgBtn.textContent = AppState.algRevealed ? 'hide alg' : 'show alg';
+                if (AppState.algRevealed && !AppState.showCaseName) {
+                    DOM.trainerCaseName.textContent = `case: ${AppState.currentCase.name}`;
+                }
+            });
+
+            document.getElementById('skipCaseBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                generateNextScramble();
+            });
+
+            DOM.historyList.addEventListener('click', (e) => {
+                const editBtn = e.target.closest('[data-edit-idx]');
+                if (!editBtn) return;
+                e.stopPropagation();
+                const idx = parseInt(editBtn.dataset.editIdx, 10);
+                const solve = AppState.sessions[AppState.getActiveBucket()][idx];
+                if (!solve) return;
+
+                AppState.editingIndex = idx;
+                document.getElementById('modalTitle').textContent = solve.caseName ? `solve #${idx + 1} (${solve.caseName})` : `edit solve #${idx + 1}`;
+                document.getElementById('modalScrambleDisplay').textContent = solve.caseAlg
+                    ? `setup: ${solve.scramble}\nalg: ${solve.caseAlg}`
+                    : (solve.scramble || 'no scramble data');
+                document.getElementById('modalTimeDisplay').textContent = Stats.formatSolve(solve);
+                document.getElementById('modPlusTwoBtn').classList.toggle('active-modifier', solve.plusTwo);
+                document.getElementById('modDnfBtn').classList.toggle('active-modifier', solve.dnf);
+                document.getElementById('editModal').classList.add('open');
+            });
+
+            document.getElementById('modPlusTwoBtn').addEventListener('click', () => {
+                if (AppState.editingIndex === null) return;
+                const s = AppState.sessions[AppState.getActiveBucket()][AppState.editingIndex];
+                s.plusTwo = !s.plusTwo;
+                if (s.plusTwo) s.dnf = false;
+                AppState.save();
+                document.getElementById('modalTimeDisplay').textContent = Stats.formatSolve(s);
+                document.getElementById('modPlusTwoBtn').classList.toggle('active-modifier', s.plusTwo);
+                document.getElementById('modDnfBtn').classList.toggle('active-modifier', s.dnf);
+                refreshStatsAndHistory();
+            });
+
+            document.getElementById('modDnfBtn').addEventListener('click', () => {
+                if (AppState.editingIndex === null) return;
+                const s = AppState.sessions[AppState.getActiveBucket()][AppState.editingIndex];
+                s.dnf = !s.dnf;
+                if (s.dnf) s.plusTwo = false;
+                AppState.save();
+                document.getElementById('modalTimeDisplay').textContent = Stats.formatSolve(s);
+                document.getElementById('modPlusTwoBtn').classList.toggle('active-modifier', s.plusTwo);
+                document.getElementById('modDnfBtn').classList.toggle('active-modifier', s.dnf);
+                refreshStatsAndHistory();
+            });
+
+            document.getElementById('modDeleteBtn').addEventListener('click', () => {
+                if (AppState.editingIndex === null) return;
+                if (confirm(`delete solve #${AppState.editingIndex + 1} permanently?`)) {
+                    AppState.sessions[AppState.getActiveBucket()].splice(AppState.editingIndex, 1);
+                    AppState.save();
+                    closeAllModals();
+                    refreshStatsAndHistory();
+                }
+            });
+
+            const bindToggle = (id, prop, cb) => {
+                document.getElementById(id).addEventListener('click', () => {
+                    AppState[prop] = !AppState[prop];
+                    setToggleUI(id, AppState[prop]);
+                    AppState.save();
+                    if (cb) cb();
+                });
+            };
+
+            bindToggle('randomAufToggleBtn', 'randomAuf', () => { if (AppState.mode !== 'timer') generateNextScramble(); });
+            bindToggle('showCaseNameToggleBtn', 'showCaseName', () => {
+                if (AppState.mode !== 'timer' && AppState.currentCase) {
+                    DOM.trainerCaseName.textContent = AppState.showCaseName ? `case: ${AppState.currentCase.name}` : 'case: ???';
+                }
+            });
+            bindToggle('timerVisibilityToggleBtn', 'showTimer');
+            bindToggle('scrambleToggleBtn', 'showScramble', applyVisibility);
+            bindToggle('cubeToggleBtn', 'showCube', applyVisibility);
+            bindToggle('metricsToggleBtn', 'showMetrics', applyVisibility);
+
+            document.getElementById('cubeTypeSelect').addEventListener('change', (e) => {
+                AppState.cubeType = e.target.value;
+                AppState.save();
+                generateNextScramble();
+            });
+
+            document.getElementById('metricsFormatInput').addEventListener('input', (e) => {
+                AppState.metricsList = e.target.value.split(',').map(v => parseInt(v.trim(), 10)).filter(v => !isNaN(v) && v > 0);
+                AppState.save();
+                refreshStatsAndHistory();
+            });
+
+            document.getElementById('sessionDecBtn').addEventListener('click', () => {
+                if (AppState.totalSessions <= 1) return;
+                AppState.totalSessions--;
+                AppState.save(); syncSessionUI(); refreshStatsAndHistory();
+            });
+
+            document.getElementById('sessionIncBtn').addEventListener('click', () => {
+                if (AppState.totalSessions >= 10) return;
+                AppState.totalSessions++;
+                AppState.save(); syncSessionUI();
+            });
+
+            DOM.sessionSelect.addEventListener('change', (e) => {
+                AppState.currentSession = e.target.value;
+                AppState.save();
+                DOM.timer.textContent = '0.00';
+                refreshStatsAndHistory();
+                generateNextScramble();
+            });
+
+            document.getElementById('clearBtn').addEventListener('click', () => {
+                const label = AppState.mode === 'timer'
+                    ? DOM.sessionSelect.options[DOM.sessionSelect.selectedIndex].text
+                    : `${AppState.mode} trainer`;
+                if (confirm(`clear all solves for ${label}?`)) {
+                    AppState.sessions[AppState.getActiveBucket()] = [];
+                    AppState.save();
+                    DOM.timer.textContent = '0.00';
+                    refreshStatsAndHistory();
+                    generateNextScramble();
+                }
+            });
+
+            document.getElementById('layoutToggleBtn').addEventListener('click', () => {
+                const next = document.body.classList.contains('sidebar-left') ? 'sidebar-right' : 'sidebar-left';
+                document.body.className = next;
+                localStorage.setItem('cube_timer_layout_orientation', next);
+            });
+
+            document.getElementById('exportBtn').addEventListener('click', () => {
+                const solves = AppState.sessions[AppState.getActiveBucket()] || [];
+                if (solves.length === 0) { alert('there are no solves in this session to export.'); return; }
+                const label = AppState.mode === 'timer'
+                    ? DOM.sessionSelect.options[DOM.sessionSelect.selectedIndex].text
+                    : `${AppState.mode}_trainer`;
+
+                const lines = [
+                    '========================================',
+                    `  ^^cubetest export - ${label.toLowerCase()}`,
+                    '========================================',
+                    ''
+                ];
+                solves.forEach((s, i) => {
+                    lines.push(`#${i + 1}${s.caseName ? ` [${s.caseName}]` : ''} | time: ${Stats.formatSolve(s)}`);
+                    lines.push(`scramble: ${s.scramble || 'n/a'}`);
+                    lines.push('----------------------------------------');
+                });
+
+                const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${label.toLowerCase().replace(/\s+/g, '_')}_export.txt`;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { closeAllModals(); return; }
+                if (e.key === ' ' && !e.repeat) handlePressDown();
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.key === ' ') handlePressUp();
+            });
+
+            const touchZone = document.getElementById('touchZone');
+            touchZone.addEventListener('touchstart', (e) => { e.preventDefault(); handlePressDown(); }, { passive: false });
+            touchZone.addEventListener('touchend', (e) => { e.preventDefault(); handlePressUp(); }, { passive: false });
+        }
+
+        AppState.load();
+        initVisualizerDOM();
+
+        const savedLayout = localStorage.getItem('cube_timer_layout_orientation');
+        if (savedLayout) document.body.className = savedLayout;
+        applyTheme(AppState.theme);
+        document.getElementById('cubeTypeSelect').value = AppState.cubeType;
+
+        setToggleUI('randomAufToggleBtn', AppState.randomAuf);
+        setToggleUI('showCaseNameToggleBtn', AppState.showCaseName);
+        setToggleUI('timerVisibilityToggleBtn', AppState.showTimer);
+        setToggleUI('scrambleToggleBtn', AppState.showScramble);
+        setToggleUI('cubeToggleBtn', AppState.showCube);
+        setToggleUI('metricsToggleBtn', AppState.showMetrics);
+
+        syncSessionUI();
+        bindEvents();
+        refreshStatsAndHistory();
+        generateNextScramble();
+    })();
+    </script>
+</body>
+</html>
